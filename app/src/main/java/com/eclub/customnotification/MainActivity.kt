@@ -25,7 +25,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             CustomnotificationTheme {
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    NotificationDemo(
+                    ChargingNotificationDemo(
                         modifier = Modifier.fillMaxSize()
                             .padding(innerPadding)
                     )

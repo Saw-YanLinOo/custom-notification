@@ -7,15 +7,16 @@ import android.widget.Toast
 class NotificationReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         when (intent.action) {
-            NotificationHelper.ACTION_BUTTON_CLICK -> {
-                // Handle button click
-                Toast.makeText(context, "Button clicked!", Toast.LENGTH_SHORT).show()
+            CustomNotificationHelper.ACTION_STOP_CHARGING -> {
+                // Handle stop charging action
+                Toast.makeText(context, "Stopping charging...", Toast.LENGTH_SHORT).show()
 
                 // Cancel notification
-                NotificationHelper(context).cancelNotification()
+                CustomNotificationHelper(context).cancelNotification()
 
-                // You can also send a broadcast to your activity/service
-                // to stop ongoing operations
+                // Send broadcast to stop charging service/operation
+                val stopBroadcast = Intent("STOP_CHARGING_SERVICE")
+                context.sendBroadcast(stopBroadcast)
             }
         }
     }

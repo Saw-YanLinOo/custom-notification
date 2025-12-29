@@ -28,7 +28,7 @@ fun NotificationDemo(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
-    val notificationHelper = remember { NotificationHelper(context) }
+    val notificationHelper = remember { CustomNotificationHelper(context) }
     var progress by remember { mutableStateOf(0) }
 
     // Request notification permission for Android 13+
@@ -54,12 +54,11 @@ fun NotificationDemo(
         verticalArrangement = Arrangement.Center
     ) {
         Button(onClick = {
-            notificationHelper.showProgressNotification(
+            notificationHelper.showChargingNotification(
                 "Downloading",
                 "File download in progress",
                 progress,
-                100,
-                "Cancel"
+                "Now"
             )
         }) {
             Text("Show Progress Notification")
@@ -68,9 +67,11 @@ fun NotificationDemo(
         Spacer(modifier = Modifier.height(16.dp))
 
         Button(onClick = {
-            notificationHelper.showIndeterminateProgress(
-                "Processing",
-                "Please wait..."
+            notificationHelper.showChargingNotification(
+                "Downloading",
+                "File download in progress",
+                progress,
+                "10s ago"
             )
         }) {
             Text("Show Indeterminate Progress")
@@ -82,7 +83,7 @@ fun NotificationDemo(
             value = progress.toFloat(),
             onValueChange = {
                 progress = it.toInt()
-                notificationHelper.showProgressNotification(
+                notificationHelper.showChargingNotification(
                     "Downloading",
                     "$progress% complete",
                     progress

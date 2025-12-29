@@ -5,16 +5,17 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import android.widget.RemoteViews
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import kotlin.jvm.java
 
-class NotificationHelper(private val context: Context) {
+class CustomNotificationHelper(private val context: Context) {
 
     companion object {
-        const val CHANNEL_ID = "progress_channel"
-        const val NOTIFICATION_ID = 1
-        const val ACTION_BUTTON_CLICK = "ACTION_BUTTON_CLICK"
+        const val CHANNEL_ID = "charging_channel"
+        const val NOTIFICATION_ID = 1001
+        const val ACTION_STOP_CHARGING = "ACTION_STOP_CHARGING"
     }
 
     init {
@@ -23,11 +24,12 @@ class NotificationHelper(private val context: Context) {
 
     private fun createNotificationChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val name = "Progress Channel"
-            val descriptionText = "Channel for progress notifications"
+            val name = "Charging Notifications"
+            val descriptionText = "Notifications for EV charging status"
             val importance = NotificationManager.IMPORTANCE_LOW
             val channel = NotificationChannel(CHANNEL_ID, name, importance).apply {
                 description = descriptionText
+                setShowBadge(false)
             }
 
             val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
@@ -35,50 +37,56 @@ class NotificationHelper(private val context: Context) {
         }
     }
 
-    fun showProgressNotification(
-        title: String,
-        message: String,
+    fun showChargingNotification(
+        powerCharged: String,
+        duration: String,
         progress: Int,
-        maxProgress: Int = 100,
-        buttonText: String = "Cancel"
+        timeAgo: String = "Now"
     ) {
-        // Create intent for button action
-        val buttonIntent = Intent(context, NotificationReceiver::class.java).apply {
-            action = ACTION_BUTTON_CLICK
+        // Create custom layout
+        val notificationLayout = RemoteViews(
+            context.packageName,
+            R.layout.notification_charging
+        ).apply {
+            setTextViewText(R.id.power_charged, powerCharged)
+            setTextViewText(R.id.duration, duration)
+            setProgressBar(R.id.charging_progress, 100, progress, false)
         }
-        val buttonPendingIntent = PendingIntent.getBroadcast(
+
+        // Create intent for when notification is tapped
+        val contentIntent = Intent(context, MainActivity::class.java)
+        val contentPendingIntent = PendingIntent.getActivity(
             context,
             0,
-            buttonIntent,
+            contentIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
+        // Create intent for stop button
+        val stopIntent = Intent(context, NotificationReceiver::class.java).apply {
+            action = ACTION_STOP_CHARGING
+        }
+        val stopPendingIntent = PendingIntent.getBroadcast(
+            context,
+            0,
+            stopIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
         // Build notification
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(android.R.drawable.stat_sys_download)
-            .setContentTitle(title)
-            .setContentText(message)
+            .setSmallIcon(android.R.drawable.ic_lock_idle_charging) // Use system charging icon
+            .setStyle(NotificationCompat.DecoratedCustomViewStyle())
+            .setCustomContentView(notificationLayout)
+            .setContentIntent(contentPendingIntent)
             .setPriority(NotificationCompat.PRIORITY_LOW)
-            .setProgress(maxProgress, progress, false)
             .setOngoing(true)
+            .setSilent(true)
             .addAction(
-                android.R.drawable.ic_delete,
-                buttonText,
-                buttonPendingIntent
+                android.R.drawable.ic_media_pause, // Use system pause icon or add your own
+                "Stop Charging",
+                stopPendingIntent
             )
-            .build()
-
-        NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, notification)
-    }
-
-    fun showIndeterminateProgress(title: String, message: String) {
-        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(android.R.drawable.stat_sys_download)
-            .setContentTitle(title)
-            .setContentText(message)
-            .setPriority(NotificationCompat.PRIORITY_LOW)
-            .setProgress(0, 0, true)
-            .setOngoing(true)
             .build()
 
         NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, notification)
