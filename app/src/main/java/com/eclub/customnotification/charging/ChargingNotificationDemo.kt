@@ -1,5 +1,6 @@
-package com.eclub.customnotification
+package com.eclub.customnotification.charging
 
+import android.Manifest
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -13,6 +14,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -21,6 +23,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import com.eclub.customnotification.CustomNotificationHelper
 import kotlinx.coroutines.delay
 
 @Composable
@@ -33,14 +36,14 @@ fun ChargingNotificationDemo(
     var powerCharged by remember { mutableStateOf(0.784f) }
     var duration by remember { mutableStateOf(0L) }
     var progress by remember { mutableStateOf(50) }
-    var isCharging by remember { mutableStateOf(false) }
+    val isCharging by ChargingState.isCharging.collectAsState()
 
     // Request notification permission for Android 13+
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { isGranted ->
         if (isGranted) {
-            isCharging = true
+            ChargingState.startCharging()
         }
     }
 
@@ -62,8 +65,7 @@ fun ChargingNotificationDemo(
                 notificationHelper.showChargingNotification(
                     powerCharged = powerText,
                     duration = durationText,
-                    progress = progress,
-                    timeAgo = "${duration}s ago"
+                    progress = progress
                 )
             }
         } else {
@@ -73,7 +75,7 @@ fun ChargingNotificationDemo(
     }
 
     Column(
-        modifier = modifier
+        modifier = Modifier
             .fillMaxSize()
             .padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -84,13 +86,13 @@ fun ChargingNotificationDemo(
                 if (!isCharging) {
                     // Starting charging
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                        permissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+                        permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                     } else {
-                        isCharging = true
+                        ChargingState.startCharging()
                     }
                 } else {
                     // Stopping charging
-                    isCharging = false
+                    ChargingState.stopCharging()
                 }
             }
         ) {
